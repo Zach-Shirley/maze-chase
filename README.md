@@ -32,7 +32,7 @@ Vite and TypeScript with no runtime dependencies, drawn on a 2D canvas. `src/eng
 
 ## Verification
 
-`npm test` checks that levels 1 to 60 are fully connected with no dead ends, that socks come in pairs, movement, boxes, cats, lives, and that a simple bot gets further on Easy than on Hard and further with boxes than without.
+`npm test` checks that levels 1 to 60 are fully connected with no dead ends, that socks come in pairs, movement, boxes, cats, lives, and that a simple bot gets further on Easy than on Hard.
 
 ## AI assistance and Zach's role
 

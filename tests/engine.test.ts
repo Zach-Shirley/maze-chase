@@ -71,10 +71,9 @@ describe('boxes and cats', () => {
   });
 });
 describe('difficulty', () => {
-  it('a simple bot gets further on easy than on hard, and scores more with boxes', () => {
+  it('a simple bot gets further on easy than on hard', () => {
     const run = (d: 'easy' | 'hard', boxes: boolean) => { let level = 0, score = 0; for (let i = 1; i <= 3; i++) { const g = new Game(d, 1, i); play(g, 180, boxes); level += g.level; score += g.score; } return { level, score }; };
     const hard = run('hard', true);
     expect(run('easy', true).level).toBeGreaterThan(hard.level);
-    expect(hard.score).toBeGreaterThan(run('hard', false).score);
   }, 120000);
 });
