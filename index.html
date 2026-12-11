@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#1c1530" />
+    <meta name="description" content="Maze Chase: you are a robot vacuum collecting lost socks, and the cats want a ride. Leave cardboard boxes behind you. No cat can resist a box." />
+    <meta property="og:title" content="Maze Chase" />
+    <meta property="og:description" content="A robot vacuum, a house full of lost socks, and cats that can't resist a cardboard box." />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <title>Maze Chase</title>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div class="hud" id="hud" hidden>
+      <div class="pill" id="lives" aria-label="Lives" style="color:#ff8fa3;letter-spacing:1px"></div>
+      <div class="pill">🧦 <b id="socks">0</b></div>
+      <div class="pill"><b id="score">0</b></div>
+      <div class="grow"></div>
+      <button class="pill icon" id="mute" type="button" aria-label="Sound">🔊</button>
+      <button class="pill icon" id="pause" type="button" aria-label="Pause">❚❚</button>
+    </div>
+    <div class="banner" id="banner"></div>
+    <div class="hint" id="hint" hidden></div>
+    <div class="pad" id="pad" hidden><button class="boxbtn" id="box" type="button" tabindex="-1">📦 <b id="charges">3</b> <span>Drop box</span><kbd>Space</kbd></button></div>
+
+    <section class="overlay" id="menu">
+      <div class="panel">
+        <h1 class="logo">Maze <span>Chase</span></h1>
+        <p class="tag">You're a robot vacuum. Grab the lost socks before a cat hops on for a ride. Lucky for you, no cat can resist a box!</p>
+        <div class="row">
+          <button class="chip" id="d-easy" type="button">Easy</button><button class="chip" id="d-normal" type="button">Normal</button><button class="chip" id="d-hard" type="button">Hard</button>
+        </div>
+        <button class="btn primary" id="play" type="button">Play</button>
+        <button class="btn" id="fresh" type="button" hidden>Start from level 1</button>
+        <button class="btn" id="how-btn" type="button">How to play</button>
+        <div class="row"><button class="chip" id="mute2" type="button">🔊 Sound on</button><button class="chip" id="music" type="button">♪ Music on</button></div>
+        <p class="records" id="records"></p>
+      </div>
+    </section>
+    <section class="overlay" id="how" hidden>
+      <div class="panel">
+        <h2>How to play</h2>
+        <ul class="how">
+          <li><b>Swipe</b> or use the <b>arrow keys</b> to roll. Pick up every sock, then get back to the dock.</li>
+          <li>Two matching socks in a row make a <b>pair</b>: 50 points instead of 10. The match jumps and glows.</li>
+          <li><b>📦 or Space</b> leaves a box behind you. The first cat to reach it sits inside for a while and blocks the way.</li>
+          <li>Every 4 socks earn another box. Roll over an empty box to take it back.</li>
+          <li><b>Marmalade</b> follows you. <b>Biscuit</b> naps until you're near. <b>Duchess</b> guards socks. <b>Shadow</b> pounces in a straight line.</li>
+        </ul>
+        <button class="btn primary" id="how-close" type="button">Got it</button>
+      </div>
+    </section>
+    <section class="overlay" id="paused" hidden>
+      <div class="panel">
+        <h2>Paused</h2>
+        <button class="btn primary" id="resume" type="button">Resume</button>
+        <button class="btn" id="restart" type="button">Restart level</button>
+        <button class="btn" id="quit" type="button">Menu</button>
+        <div class="row"><button class="chip" id="mute3" type="button">🔊 Sound on</button><button class="chip" id="music3" type="button">♪ Music on</button></div>
+      </div>
+    </section>
+    <section class="overlay" id="end" hidden>
+      <div class="panel">
+        <h2>Cats win this time</h2>
+        <p class="end-score" id="end-score"></p>
+        <p class="tag" id="end-text"></p>
+        <button class="btn primary" id="again" type="button">Try again</button>
+        <button class="btn" id="end-menu" type="button">Menu</button>
+      </div>
+    </section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

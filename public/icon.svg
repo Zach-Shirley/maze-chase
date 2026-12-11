@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#c98f5f"/>
+  <g stroke="#8a6a55" stroke-width="44" stroke-linecap="round" fill="none"><path d="M60 70H452M60 70V452M452 70V452M60 452H452M60 190H190" transform="translate(0 12)"/></g>
+  <g stroke="#f5e8d6" stroke-width="40" stroke-linecap="round" fill="none"><path d="M60 70H452M60 70V452M452 70V452M60 452H452M60 190H190"/></g>
+  <circle cx="200" cy="330" r="100" fill="#27314f"/><circle cx="200" cy="320" r="98" fill="#dfe7fa"/>
+  <circle cx="200" cy="320" r="74" fill="none" stroke="#49e0ff" stroke-width="12"/><circle cx="200" cy="320" r="62" fill="#1b2440"/>
+  <ellipse cx="184" cy="314" rx="13" ry="20" fill="#7df3ff"/><ellipse cx="230" cy="314" rx="13" ry="20" fill="#7df3ff"/>
+  <g transform="translate(335 200)" stroke="#20182c" stroke-width="12" stroke-linejoin="round">
+    <path d="M-74 -10 -70 -98 -14 -54ZM74 -10 70 -98 14 -54Z" fill="#ff9d47"/><ellipse rx="82" ry="70" fill="#ff9d47"/>
+    <g fill="none" stroke-linecap="round"><path d="M-50 -6a16 16 0 0 0 32 0M18 -6a16 16 0 0 0 32 0M-22 30a11 11 0 0 0 22 0a11 11 0 0 0 22 0"/></g>
+    <path d="M-104 22H104V128H-104Z" fill="#cf9450" stroke="#6b4320"/><path d="M-104 22-132 62H-66L-44 22ZM104 22 132 62H66L44 22Z" fill="#e3b275" stroke="#6b4320"/>
+  </g>
+</svg>
