@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CELLS, Game, Maze, ROBOT_SPEED, START, at, rng, type Dir } from '../src/engine';
+import { CELLS, Game, Maze, ROBOT_SPEED, START, at, rng, setBoard, type Dir } from '../src/engine';
 import { steer } from './bot';
 
 const DT = 1 / 60;
@@ -76,4 +76,14 @@ describe('difficulty', () => {
     const hard = run('hard', true);
     expect(run('easy', true).level).toBeGreaterThan(hard.level);
   }, 120000);
+  it('the wide house works too: every cell reachable, no dead ends, cats start well away', () => {
+    setBoard(true);
+    try {
+      for (let l = 1; l <= 30; l++) {
+        const g = new Game('hard', l, 3), d = g.maze.dist(START);
+        expect(d.length).toBe(112); expect(d.every(x => x >= 0)).toBe(true); expect(g.cats.every(k => d[k.a] >= 5)).toBe(true);
+        for (let c = 0; c < CELLS; c++) expect(g.maze.ways(c).length).toBeGreaterThan(1);
+      }
+    } finally { setBoard(false); }
+  });
 });

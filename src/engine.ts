@@ -1,12 +1,17 @@
 // Maze Chase rules: you are a robot vacuum picking up lost socks, and the cats want to ride you.
 // You leave cardboard boxes behind you. No cat can walk past an empty box: it has to sit in it.
 
-export const COLS = 8, ROWS = 12, CELLS = COLS * ROWS;
+export let COLS = 8, ROWS = 12, CELLS = COLS * ROWS;
+/** the charging dock, at the bottom */
+export let START = (ROWS - 1) * COLS + 3;
+/** A tall house for upright screens, a wide one for wide screens. Set it before making a Game. */
+export function setBoard(wide: boolean) {
+  [COLS, ROWS] = wide ? [14, 8] : [8, 12]; CELLS = COLS * ROWS; START = (ROWS - 1) * COLS + (wide ? 6 : 3);
+}
 export const DIRS = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }]; // up right down left
 export type Dir = 0 | 1 | 2 | 3;
 const opp = (d: Dir) => ((d + 2) % 4) as Dir;
 export const cx = (c: number) => c % COLS, cy = (c: number) => Math.floor(c / COLS);
-export const START = (ROWS - 1) * COLS + 3;       // the charging dock
 
 export function rng(seed: number) {
   let s = (seed * 2654435761) >>> 0 || 1;
@@ -56,7 +61,7 @@ export type CatKind = 'ginger' | 'tabby' | 'siamese' | 'black';
 const TUNE = {
   easy: { speed: 1.75, grow: 0.03, top: 2.5, box: 8, start: 4, wash: 2.2 },
   normal: { speed: 2.4, grow: 0.04, top: 3.0, box: 6.5, start: 3, wash: 1.5 },
-  hard: { speed: 2.95, grow: 0.05, top: 3.4, box: 5, start: 2, wash: 0.9 },
+  hard: { speed: 2.8, grow: 0.05, top: 3.4, box: 5, start: 2, wash: 0.9 },
 };
 export const ROBOT_SPEED = 3.7;
 export const MAX_BOXES = 5, SOCKS_PER_BOX = 4;
@@ -125,9 +130,9 @@ export class Game {
     if (this.dockOpen) { const d = this.maze.dist(START); for (let c = CELLS - 3 * COLS; c < CELLS; c++) if (d[c] > d[c0]) c0 = c; }
     this.robot = { a: c0, b: c0, p: 0, dir: 0, moving: false }; this.want = null;
     this.boxes.clear();
-    const homes = [0, COLS - 1, 3 * COLS + 4, 5 * COLS];
+    const wide = COLS > ROWS, homes = [0, COLS - 1, (wide ? 1 : 3) * COLS + (wide ? 6 : 4), (wide ? 3 : 5) * COLS];
     this.cats = squad(this.level, this.diff).map((kind, i) => {
-      const c = kind === 'tabby' ? 6 * COLS + 5 : homes[i];
+      const c = kind === 'tabby' ? (wide ? 4 * COLS + 10 : 6 * COLS + 5) : homes[i];
       return { kind, home: c, a: c, b: c, p: 0, dir: 2, state: kind === 'tabby' ? 'sleep' : 'walk', t: 7 + i * 2.5, path: 0, goal: -1 };
     });
     this.phase = 'ready'; this.timer = 1.1; this.started = false;

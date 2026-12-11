@@ -54,8 +54,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .boxbtn.bump { animation: bump 0.35s; }
 @keyframes bump { 40% { transform: scale(1.12); } }
 .boxbtn kbd { font: inherit; font-size: 12px; opacity: 0.75; }
-.side .pad { left: auto; right: max(24px, calc((50vw - 440px) / 2)); bottom: 40px; }
-.side .boxbtn { min-width: 110px; flex-direction: column; gap: 2px; height: 104px; }
+.side .pad { left: auto; right: 20px; bottom: 40px; }
+.side .boxbtn { min-width: 110px; flex-direction: column; gap: 2px; height: 128px; }
 .side .hint { bottom: 20px; }
-@media (max-height: 520px) { .side .pad { right: 12px; bottom: 12px; } .side .boxbtn { min-width: 92px; height: 88px; font-size: 14px; } }
+@media (max-height: 520px) { .side .pad { right: 12px; bottom: 12px; } .side .boxbtn { min-width: 92px; height: 92px; font-size: 14px; } }
 @media (pointer: coarse) { .boxbtn kbd { display: none; } }

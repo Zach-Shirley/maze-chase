@@ -1,5 +1,5 @@
 import './style.css';
-import { COLS, Game, ROWS, at, cx, cy, squad, type CatKind, type Dir, type Level } from './engine';
+import { COLS, Game, ROWS, setBoard, at, cx, cy, squad, type CatKind, type Dir, type Level } from './engine';
 import { HUES, drawBox, drawCat, drawDock, drawRobot, drawSock, paintHouse, room } from './art';
 import { setMood, sfx } from './audio';
 import { isMusicOn, isMuted, setMusic, setMuted, unlock } from './sound';
@@ -14,6 +14,7 @@ try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catc
 if (!LEVELS.includes(save.diff)) save.diff = 'normal';
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode */ } };
 
+setBoard(innerWidth > innerHeight);
 let game = new Game('easy', 1, 7);
 let state: 'menu' | 'play' | 'paused' | 'over' = 'menu';
 let W = 0, H = 0, S = 40, ox = 0, oy = 0, dpr = 1, clock = 0, shake = 0, shown = 0;
@@ -35,7 +36,7 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 function paint() {
-  const tag = `${game.level}/${S}/${dpr}`;
+  const tag = `${COLS}/${game.level}/${S}/${dpr}`;
   if (painted === tag) return;
   painted = tag;
   house = document.createElement('canvas'); const m = S;
@@ -155,24 +156,27 @@ function hints() {
 }
 function banner(text: string, small = '') { const b = $('banner'); b.textContent = text; if (small) { const s = document.createElement('small'); s.textContent = small; b.append(s); } b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
 
+let bestBefore = 0;
 function start(level: number) {
+  bestBefore = save.best[save.diff];
+  setBoard(innerWidth > innerHeight); resize();
   game = new Game(save.diff, level); shown = 0; painted = ''; hudTag = ''; acc = 0; pops.length = bits.length = 0;
   state = 'play'; show(null); $('hud').hidden = false; $('pad').hidden = false; hud();
 }
 function over() {
   state = 'over'; sfx('over');
-  const d = game.diff, was = save.best[d], best = game.score > was;
+  const was = bestBefore, best = game.score > was;
   record(game.level);
   $('end-score').textContent = String(game.score);
   $('end-text').textContent = `Reached level ${game.level}. ${best ? (was ? `New best score! It was ${was}.` : '') : `Your best is ${was}.`}`;
   $('again').textContent = `Try level ${game.level} again`;
   $('hint').hidden = true; show('end');
 }
-function pause() { if (state !== 'play') return; state = 'paused'; show('paused'); }
+function pause() { if (state !== 'play') return; state = 'paused'; record(game.level); show('paused'); }   // a run you quit still counts
 function resume() { if (state !== 'paused') return; state = 'play'; show(null); last = performance.now(); }
 const OVER = ['menu', 'how', 'paused', 'end'];
 function show(id: string | null) { for (const o of OVER) $(o).hidden = o !== id; (document.activeElement as HTMLElement | null)?.blur(); sync(); }
-function menu() { state = 'menu'; $('hud').hidden = true; $('pad').hidden = true; $('hint').hidden = true; game = new Game('easy', 1, 7); painted = ''; show('menu'); }
+function menu() { state = 'menu'; $('hud').hidden = true; $('pad').hidden = true; $('hint').hidden = true; setBoard(innerWidth > innerHeight); resize(); game = new Game('easy', 1, 7); painted = ''; show('menu'); }
 function sync() {
   for (const d of LEVELS) $(`d-${d}`).setAttribute('aria-pressed', String(save.diff === d));
   const l = save.level[save.diff], b = save.best[save.diff];
