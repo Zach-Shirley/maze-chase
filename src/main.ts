@@ -219,6 +219,7 @@ addEventListener('pointermove', e => {
 });
 for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (from && (e as PointerEvent).pointerId === from.id) from = null; });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+addEventListener('blur', () => pause());   // clicking into another window pauses too
 addEventListener('contextmenu', e => e.preventDefault());
 
 menu(); requestAnimationFrame(frame);
