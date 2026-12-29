@@ -72,6 +72,28 @@ const SQUADS: CatKind[][] = [
 /** new cats join more slowly on easy */
 export const squad = (level: number, diff: Level) => SQUADS[Math.min(SQUADS.length, diff === 'easy' ? Math.ceil(level / 2) : level) - 1];
 
+/** Parts for the robot. It has room for four of the eight, so which four is up to you. */
+export type Part = 'wheels' | 'mop' | 'bumper' | 'arm' | 'bag' | 'catnip' | 'cushion' | 'climber';
+export const PARTS: { id: Part; icon: string; name: string; does: string }[] = [
+  { id: 'wheels', icon: '⚡', name: 'Fast wheels', does: 'You roll a bit faster' },
+  { id: 'mop', icon: '💧', name: 'Wet mop', does: 'Cats slow down on your wet trail' },
+  { id: 'bumper', icon: '🛟', name: 'Bumper', does: 'Bounces off the first cat in each level' },
+  { id: 'arm', icon: '🧲', name: 'Sock magnet', does: 'Pulls in a matching sock from two steps away' },
+  { id: 'bag', icon: '📦', name: 'Box maker', does: 'A new box every 3 socks, not 4' },
+  { id: 'catnip', icon: '🌿', name: 'Catnip', does: 'Boxes tempt cats from twice as far' },
+  { id: 'cushion', icon: '🛏️', name: 'Comfy boxes', does: 'Cats stay in their box much longer' },
+  { id: 'climber', icon: '⛰️', name: 'Climbing wheels', does: 'You can roll over a cat in a box' },
+];
+export const SLOTS = [1, 2, 4, 6];   // clearing these levels earns a part
+/** how many parts you should have at a level */
+export const earned = (level: number) => SLOTS.filter(l => l < level).length;
+export function offerParts(own: Iterable<Part>, r: () => number, n = 3): Part[] {
+  const has = new Set(own), left = PARTS.map(p => p.id).filter(p => !has.has(p));
+  for (let i = left.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [left[i], left[j]] = [left[j], left[i]]; }
+  return left.slice(0, n);
+}
+export const WET = 3.5;   // seconds a wet floor lasts
+
 export interface Mover { a: number; b: number; p: number; dir: Dir }   // walking from cell a to cell b, p = 0..1
 export interface Sock { c: number; hue: number; got: boolean }
 export interface Cat extends Mover {
@@ -84,7 +106,7 @@ export type Event =
   | { type: 'sock'; x: number; y: number; hue: number; pair: boolean; points: number }
   | { type: 'drop' } | { type: 'nobox' } | { type: 'pickup' } | { type: 'newbox' }
   | { type: 'boxed'; x: number; y: number } | { type: 'out'; c: number } | { type: 'wake' } | { type: 'crouch' } | { type: 'dash' }
-  | { type: 'dock' } | { type: 'caught'; kind: CatKind } | { type: 'clear'; bonus: number } | { type: 'ready' } | { type: 'over' } | { type: 'life' };
+  | { type: 'bumped'; x: number; y: number } | { type: 'dock' } | { type: 'caught'; kind: CatKind } | { type: 'clear'; bonus: number } | { type: 'ready' } | { type: 'over' } | { type: 'life' };
 
 export const at = (m: Mover) => ({ x: cx(m.a) + (cx(m.b) - cx(m.a)) * m.p, y: cy(m.a) + (cy(m.b) - cy(m.a)) * m.p });
 
@@ -95,6 +117,8 @@ export class Game {
   phase: 'ready' | 'play' | 'caught' | 'clear' | 'over' = 'ready';
   timer = 0; dockOpen = false; lastHue = -1; sockCount = 0; catsBoxed = 0;
   events: Event[] = [];
+  parts = new Set<Part>(); bumper = false;
+  wet = new Map<number, number>();   // wet squares and when they dry
   private r: () => number;
   private cool = 0;
 
@@ -122,6 +146,7 @@ export class Game {
     for (let i = this.socks.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [this.socks[i].hue, this.socks[j].hue] = [this.socks[j].hue, this.socks[i].hue]; }
     this.charges = Math.max(this.charges, this.tune.start);
     this.dockOpen = false; this.lastHue = -1; this.sockCount = 0;
+    this.bumper = true;
     this.place();
   }
   place() {
@@ -129,7 +154,7 @@ export class Game {
     let c0 = START;
     if (this.dockOpen) { const d = this.maze.dist(START); for (let c = CELLS - 3 * COLS; c < CELLS; c++) if (d[c] > d[c0]) c0 = c; }
     this.robot = { a: c0, b: c0, p: 0, dir: 0, moving: false }; this.want = null;
-    this.boxes.clear();
+    this.boxes.clear(); this.wet.clear();
     const wide = COLS > ROWS, homes = [0, COLS - 1, (wide ? 1 : 3) * COLS + (wide ? 6 : 4), (wide ? 3 : 5) * COLS];
     this.cats = squad(this.level, this.diff).map((kind, i) => {
       const c = kind === 'tabby' ? (wide ? 4 * COLS + 10 : 6 * COLS + 5) : homes[i];
@@ -172,6 +197,9 @@ export class Game {
       if (k.state === 'box' || k.state === 'sleep' || k.state === 'stretch') continue;
       const q = at(k);
       if (Math.hypot(q.x - me.x, q.y - me.y) < 0.5) {
+        if (this.parts.has('bumper') && this.bumper) {      // boing: the cat sits down, dizzy, and you roll on
+          this.bumper = false; k.state = 'stretch'; k.t = 2.5; this.events.push({ type: 'bumped', x: q.x, y: q.y }); continue;
+        }
         this.lives--; this.phase = 'caught'; this.timer = 1.7; this.events.push({ type: 'caught', kind: k.kind });
         return;
       }
@@ -179,9 +207,10 @@ export class Game {
   }
 
   private moveRobot(dt: number) {
-    const m = this.robot; let go = ROBOT_SPEED * dt;
-    const ok = (c: number, d: Dir) => this.maze.open[c][d] && !this.boxedAt(this.maze.next(c, d));
-    if (m.a !== m.b && ((this.want !== null && this.want === opp(m.dir)) || this.boxedAt(m.b))) {
+    const m = this.robot; let go = ROBOT_SPEED * (this.parts.has('wheels') ? 1.12 : 1) * dt;
+    const shut = (c: number) => !this.parts.has('climber') && this.boxedAt(c);
+    const ok = (c: number, d: Dir) => this.maze.open[c][d] && !shut(this.maze.next(c, d));
+    if (m.a !== m.b && ((this.want !== null && this.want === opp(m.dir)) || shut(m.b))) {
       [m.a, m.b] = [m.b, m.a]; m.p = 1 - m.p; m.dir = opp(m.dir);
       if (this.want !== m.dir) this.want = null;
     }
@@ -199,22 +228,31 @@ export class Game {
   }
   private started = false;
   private arrive(c: number) {
+    if (this.parts.has('mop')) this.wet.set(c, this.t + WET);
     if (this.boxes.delete(c)) { this.charges = Math.min(MAX_BOXES, this.charges + 1); this.events.push({ type: 'pickup' }); }
-    const s = this.socks.find(q => !q.got && q.c === c);
-    if (s) {
-      s.got = true; this.sockCount++;
-      const pair = s.hue === this.lastHue; this.lastHue = pair ? -1 : s.hue;
-      const points = pair ? 50 : 10; this.score += points;
-      this.events.push({ type: 'sock', x: cx(c), y: cy(c), hue: s.hue, pair, points });
-      if (this.sockCount % SOCKS_PER_BOX === 0 && this.charges < MAX_BOXES) { this.charges++; this.events.push({ type: 'newbox' }); }
-      if (!this.left) { this.dockOpen = true; this.boxes.delete(START); this.events.push({ type: 'dock' }); }
+    this.grab(this.socks.find(q => !q.got && q.c === c));
+    if (this.parts.has('arm') && this.lastHue >= 0) {
+      const d = this.maze.dist(c);
+      this.grab(this.socks.find(q => !q.got && q.hue === this.lastHue && d[q.c] <= 2));
     }
     if (this.dockOpen && c === START) {
       const bonus = 100 + 20 * this.charges; this.score += bonus;
       this.phase = 'clear'; this.timer = 2; this.events.push({ type: 'clear', bonus });
     }
   }
+  private grab(s?: Sock) {
+    if (s) {
+      const c = s.c;
+      s.got = true; this.sockCount++;
+      const pair = s.hue === this.lastHue; this.lastHue = pair ? -1 : s.hue;
+      const points = pair ? 50 : 10; this.score += points;
+      this.events.push({ type: 'sock', x: cx(c), y: cy(c), hue: s.hue, pair, points });
+      if (this.sockCount % (this.parts.has('bag') ? 3 : SOCKS_PER_BOX) === 0 && this.charges < MAX_BOXES) { this.charges++; this.events.push({ type: 'newbox' }); }
+      if (!this.left) { this.dockOpen = true; this.boxes.delete(START); this.events.push({ type: 'dock' }); }
+    }
+  }
 
+  isWet(c: number) { return (this.wet.get(c) ?? 0) > this.t; }
   catSpeed(k: Cat) {
     const base = Math.min(this.tune.top, this.tune.speed + this.tune.grow * (this.level - 1));
     return k.state === 'dash' ? base * 2 : k.kind === 'siamese' ? base * 0.95 : k.kind === 'black' ? base * 0.85 : base;
@@ -228,7 +266,7 @@ export class Game {
       case 'stretch': if (k.t <= 0) { k.state = 'walk'; k.t = 9; } return;
       case 'crouch': if (k.t <= 0) { k.state = 'dash'; k.t = 5; this.events.push({ type: 'dash' }); } return;
     }
-    let go = this.catSpeed(k) * dt;
+    let go = this.catSpeed(k) * (this.isWet(k.p < 0.5 ? k.a : k.b) ? 0.6 : 1) * dt;
     while (go > 1e-6) {
       if (k.a === k.b) { if (!this.think(k)) return; }
       if (this.boxedAt(k.b)) { [k.a, k.b] = [k.b, k.a]; k.p = 1 - k.p; k.dir = opp(k.dir); }
@@ -236,7 +274,7 @@ export class Game {
       if (k.p >= 1 - 1e-6) {
         k.a = k.b; k.p = 0;
         if (this.boxes.delete(k.a)) {
-          k.state = 'box'; k.t = this.tune.box; this.catsBoxed++; this.score += 50;
+          k.state = 'box'; k.t = this.tune.box * (this.parts.has('cushion') ? 1.6 : 1); this.catsBoxed++; this.score += 50;
           this.events.push({ type: 'boxed', x: cx(k.a), y: cy(k.a) });
           return;
         }
@@ -257,7 +295,7 @@ export class Game {
     }
     const from = this.maze.dist(k.a, free);
     let goal = me;
-    const lure = [...this.boxes].filter(c => from[c] >= 0 && from[c] <= 3).sort((a, b) => from[a] - from[b])[0];
+    const lure = [...this.boxes].filter(c => from[c] >= 0 && from[c] <= (this.parts.has('catnip') ? 6 : 3)).sort((a, b) => from[a] - from[b])[0];
     if (lure !== undefined) goal = lure;
     else if (k.kind === 'siamese' && from[me] > 3) {
       const mine = this.maze.dist(me);

@@ -1,5 +1,5 @@
 import './style.css';
-import { COLS, Game, ROWS, setBoard, at, cx, cy, squad, type CatKind, type Dir, type Level } from './engine';
+import { COLS, Game, PARTS, ROWS, SLOTS, WET, earned, offerParts, setBoard, at, cx, cy, squad, type CatKind, type Dir, type Level, type Part } from './engine';
 import { HUES, drawBox, drawCat, drawDock, drawRobot, drawSock, paintHouse, room } from './art';
 import { setMood, sfx } from './audio';
 import { isMusicOn, isMuted, setMusic, setMuted, unlock } from './sound';
@@ -8,15 +8,16 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const cv = $<HTMLCanvasElement>('scene'), g = cv.getContext('2d')!;
 const KEY = 'maze-chase.save';
 const LEVELS: Level[] = ['easy', 'normal', 'hard'];
-interface Save { diff: Level; level: Record<Level, number>; best: Record<Level, number>; met: CatKind[]; learned: number }
-const save: Save = { diff: 'normal', level: { easy: 1, normal: 1, hard: 1 }, best: { easy: 0, normal: 0, hard: 0 }, met: [], learned: 0 };
+interface Save { diff: Level; level: Record<Level, number>; best: Record<Level, number>; met: CatKind[]; learned: number; parts: Record<Level, Part[]> }
+const save: Save = { diff: 'normal', level: { easy: 1, normal: 1, hard: 1 }, best: { easy: 0, normal: 0, hard: 0 }, met: [], learned: 0, parts: { easy: [], normal: [], hard: [] } };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* a broken save starts fresh */ }
 if (!LEVELS.includes(save.diff)) save.diff = 'normal';
+save.parts = Object.fromEntries(LEVELS.map(d => [d, (Array.isArray(save.parts?.[d]) ? save.parts[d] : []).filter(p => PARTS.some(q => q.id === p))])) as Save['parts'];
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode */ } };
 
 setBoard(innerWidth > innerHeight);
 let game = new Game('easy', 1, 7);
-let state: 'menu' | 'play' | 'paused' | 'over' = 'menu';
+let state: 'menu' | 'play' | 'pick' | 'paused' | 'over' = 'menu';
 let W = 0, H = 0, S = 40, ox = 0, oy = 0, dpr = 1, clock = 0, shake = 0, shown = 0;
 let back: HTMLCanvasElement | null = null;
 let house: HTMLCanvasElement | null = null, painted = '';
@@ -59,6 +60,10 @@ function draw() {
   g.save(); g.translate(ox + (Math.random() - 0.5) * shake * 10, oy + (Math.random() - 0.5) * shake * 10);
   if (house) g.drawImage(house, -S, -S, S * COLS + S * 2, S * ROWS + S * 2);
   drawDock(g, S, game.dockOpen, clock);
+  for (const [c, dry] of game.wet) if (dry > game.t) {      // the wet trail
+    const x = mid(cx(c)), y = mid(cy(c)); g.globalAlpha = Math.min(1, (dry - game.t) / WET * 1.6); g.fillStyle = 'rgba(92,200,255,.5)'; g.beginPath(); g.ellipse(x, y, S * 0.42, S * 0.36, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(x - S * 0.14, y - S * 0.12, S * 0.1, S * 0.05, -0.5, 0, 7); g.fill(); g.globalAlpha = 1;
+  }
   for (const s of game.socks) if (!s.got) {
     const x = mid(cx(s.c)), y = mid(cy(s.c)), match = s.hue === game.lastHue, bob = Math.sin(clock * (match ? 8 : 3) + s.c) * S * (match ? 0.07 : 0.03);
     if (match) { g.fillStyle = `rgba(255,255,255,${0.35 + 0.2 * Math.sin(clock * 8)})`; g.beginPath(); g.arc(x, y, S * 0.38, 0, 7); g.fill(); }
@@ -66,7 +71,7 @@ function draw() {
   }
   for (const c of game.boxes) drawBox(g, mid(cx(c)), mid(cy(c)), S * 0.33, true, true);
   const r = at(game.robot), caught = game.phase === 'caught' || game.phase === 'over';
-  drawRobot(g, mid(r.x), mid(r.y), S * 0.34, game.robot.dir, clock, game.robot.moving && state === 'play', caught);
+  drawRobot(g, mid(r.x), mid(r.y), S * 0.34, game.robot.dir, clock, game.robot.moving && state === 'play', caught, game.parts, game.bumper);
   if (game.phase === 'clear') sparkle(mid(r.x), mid(r.y));
   for (const k of [...game.cats].sort((a, b) => at(a).y - at(b).y)) {
     const q = at(k); let x = mid(q.x), y = mid(q.y);
@@ -122,6 +127,7 @@ function events() {
     case 'nobox': sfx('nobox'); pulse(); break;
     case 'pickup': sfx('pickup'); pulse(); break;
     case 'boxed': sfx('boxed'); burst(e.x, e.y, '#e3b275', 10); pops.push({ x: e.x, y: e.y, text: 'Boxed! +50', t: 0, hue: '#ffd98a' }); break;
+    case 'bumped': sfx('pickup'); shake = 0.4; burst(e.x, e.y, '#ff5a4a', 14); pops.push({ x: e.x, y: e.y, text: 'Boing!', t: 0, hue: '#ffd98a' }); break;
     case 'out': sfx('out'); burst(cx(e.c), cy(e.c), '#cf9450', 12); break;
     case 'wake': sfx('wake'); break;
     case 'crouch': sfx('crouch'); break;
@@ -131,8 +137,25 @@ function events() {
     case 'life': sfx('life'); pops.push({ x: 3, y: 9, text: 'Extra life!', t: -0.8, hue: '#ff9fae' }); break;
     case 'over': over(); break;
   }
-  if (state === 'play' && game.level !== shown) { shown = game.level; intro(); }
+  if (state === 'play' && game.level !== shown) { if (game.parts.size < earned(game.level)) pick(); else { shown = game.level; intro(); } }
 }
+/** Between levels: choose one of three parts for the robot. */
+function pick() {
+  state = 'pick';
+  const n = game.parts.size, all = PARTS.filter(p => game.parts.has(p.id));
+  $('pick-slots').innerHTML = SLOTS.map((_, i) => `<i class="${i === n ? 'next' : ''}">${all[i]?.icon ?? ''}</i>`).join('');
+  $('pick-cards').innerHTML = '';
+  for (const id of offerParts(game.parts, Math.random)) {
+    const p = PARTS.find(q => q.id === id)!, b = document.createElement('button');
+    b.type = 'button'; b.className = 'part'; b.innerHTML = `<i>${p.icon}</i><b>${p.name}</b><span>${p.does}</span>`;
+    b.addEventListener('click', () => { unlock(); sfx('life'); game.parts.add(id); save.parts[save.diff] = [...game.parts]; store(); fitted(); state = 'play'; show(null); last = performance.now(); if (game.parts.size < earned(game.level)) pick(); });
+    $('pick-cards').append(b);
+  }
+  $('hint').hidden = true; show('pick');
+}
+/** the parts you have, beside the box button */
+function fitted() { $('parts').innerHTML = PARTS.filter(p => game.parts.has(p.id)).map(p => `<i title="${p.name}: ${p.does}">${p.icon}</i>`).join(''); $('parts').hidden = !game.parts.size;
+  $('fitted').innerHTML = PARTS.filter(p => game.parts.has(p.id)).map(p => `<li>${p.icon} <b>${p.name}</b>: ${p.does.toLowerCase()}</li>`).join(''); }
 function record(level: number) {
   const d = game.diff;
   save.level[d] = Math.max(save.level[d], level); save.best[d] = Math.max(save.best[d], game.score); store();
@@ -160,7 +183,10 @@ let bestBefore = 0;
 function start(level: number) {
   bestBefore = save.best[save.diff];
   setBoard(innerWidth > innerHeight); resize();
-  game = new Game(save.diff, level); shown = 0; painted = ''; hudTag = ''; acc = 0; pops.length = bits.length = 0;
+  game = new Game(save.diff, level);
+  if (level < 2) save.parts[save.diff] = [];      // a fresh start: the robot is plain again
+  for (const id of save.parts[save.diff].slice(0, earned(level))) game.parts.add(id);
+  fitted(); shown = 0; painted = ''; hudTag = ''; acc = 0; pops.length = bits.length = 0;
   state = 'play'; show(null); $('hud').hidden = false; $('pad').hidden = false; hud();
 }
 function over() {
@@ -174,7 +200,7 @@ function over() {
 }
 function pause() { if (state !== 'play') return; state = 'paused'; record(game.level); show('paused'); }   // a run you quit still counts
 function resume() { if (state !== 'paused') return; state = 'play'; show(null); last = performance.now(); }
-const OVER = ['menu', 'how', 'paused', 'end'];
+const OVER = ['pick', 'menu', 'how', 'paused', 'end'];
 function show(id: string | null) { for (const o of OVER) $(o).hidden = o !== id; (document.activeElement as HTMLElement | null)?.blur(); sync(); }
 function menu() { state = 'menu'; $('hud').hidden = true; $('pad').hidden = true; $('hint').hidden = true; setBoard(innerWidth > innerHeight); resize(); game = new Game('easy', 1, 7); painted = ''; show('menu'); }
 function sync() {
@@ -204,7 +230,8 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (k === 'enter' && document.activeElement === document.body) { if (state === 'over') { e.preventDefault(); $('again').click(); } else if (state === 'menu' && !$('menu').hidden) { e.preventDefault(); $('play').click(); } }
   if (k === 'm') { setMuted(!isMuted()); sync(); }
-  if (k === 'p' || k === 'escape') { if (state === 'play') pause(); else if (state === 'paused') resume(); else if (k === 'escape') menu(); }
+  if (k === 'p' || k === 'escape') { if (state === 'play') pause(); else if (state === 'paused') resume(); else if (k === 'escape' && state !== 'pick') menu(); }
+  if (state === 'pick' && '123'.includes(k)) ($('pick-cards').children[+k - 1] as HTMLElement | undefined)?.click();
 });
 $('box').addEventListener('pointerdown', e => { e.preventDefault(); unlock(); if (state === 'play') game.dropBox(); });
 // swipe anywhere to steer; keep sliding to turn again

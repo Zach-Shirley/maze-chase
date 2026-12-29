@@ -1,4 +1,4 @@
-import { COLS, DIRS, ROWS, START, cx, cy, type Cat, type CatKind, type Dir, type Game } from './engine';
+import { COLS, DIRS, ROWS, START, cx, cy, type Cat, type CatKind, type Dir, type Game, type Part } from './engine';
 
 type G = CanvasRenderingContext2D;
 export const HUES = ['#ff5d5d', '#35c9bd', '#ffd23f', '#a97bff', '#6bd45a'];
@@ -89,10 +89,11 @@ export function drawBox(g: G, x: number, y: number, r: number, back: boolean, fr
   g.restore();
 }
 
-export function drawRobot(g: G, x: number, y: number, r: number, dir: Dir, t: number, moving: boolean, sad: boolean) {
+export function drawRobot(g: G, x: number, y: number, r: number, dir: Dir, t: number, moving: boolean, sad: boolean, parts?: { has(p: Part): boolean }, bumper = false) {
   g.save(); g.translate(x, y + (moving ? Math.sin(t * 30) * r * 0.02 : 0)); g.scale(r, r);
   g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0.06, 0.2, 1, 0.95, 0, 0, 7); g.fill();
   const a = [-Math.PI / 2, 0, Math.PI / 2, Math.PI][dir];
+  if (parts) robotParts(g, a, t, moving, parts, bumper);
   g.strokeStyle = '#ffd98a'; g.lineWidth = 0.09; // spinning brush
   for (let i = 0; i < 4; i++) { const q = a + 0.7, b = t * (moving ? 14 : 3) + i * Math.PI / 2, bx = Math.cos(q) * 0.85, by = Math.sin(q) * 0.85; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + Math.cos(b) * 0.34, by + Math.sin(b) * 0.34); g.stroke(); }
   g.fillStyle = '#27314f'; g.beginPath(); g.arc(0, 0.07, 1, 0, 7); g.fill();
@@ -108,6 +109,17 @@ export function drawRobot(g: G, x: number, y: number, r: number, dir: Dir, t: nu
   }
   if (!sad) { g.lineWidth = 0.08; g.beginPath(); g.arc(ex * 0.8, ey + 0.2, 0.14, 0.3, Math.PI - 0.3); g.stroke(); }
   g.restore();
+}
+
+/** what you fitted shows: wheels and flames, a mop, a rubber ring, a magnet, boxes, a leaf */
+function robotParts(g: G, a: number, t: number, moving: boolean, parts: { has(p: Part): boolean }, bumper: boolean) {
+  g.save(); g.rotate(a);      // now +x is forward
+  if (parts.has('wheels') || parts.has('climber')) { g.fillStyle = parts.has('climber') ? '#8a5a34' : '#1b2440'; const h = parts.has('climber') ? 0.42 : 0.26; for (const s of [-1, 1]) for (const f of [-0.45, 0.45]) { g.beginPath(); g.roundRect(f - 0.27, s * 0.98 - h / 2, 0.54, h, 0.1); g.fill(); } }
+  if (parts.has('wheels') && moving) for (const s of [-0.35, 0.35]) { const l = 0.45 + Math.sin(t * 40 + s * 9) * 0.14; g.fillStyle = '#ff8a3a'; g.beginPath(); g.moveTo(-0.9, s - 0.17); g.lineTo(-1 - l, s); g.lineTo(-0.9, s + 0.17); g.fill(); g.fillStyle = '#ffe27a'; g.beginPath(); g.moveTo(-0.9, s - 0.09); g.lineTo(-1 - l * 0.5, s); g.lineTo(-0.9, s + 0.09); g.fill(); }
+  if (parts.has('mop')) { g.fillStyle = '#5cc8ff'; g.beginPath(); g.roundRect(-1.3, -0.62, 0.36, 1.24, 0.15); g.fill(); }
+  if (parts.has('arm')) { g.lineWidth = 0.2; g.strokeStyle = '#ff5a6a'; g.beginPath(); g.arc(1.12, 0, 0.26, Math.PI / 2, -Math.PI / 2); g.stroke(); g.strokeStyle = '#fff'; for (const s of [-0.26, 0.26]) { g.beginPath(); g.moveTo(1.14, s); g.lineTo(1.3, s); g.stroke(); } }
+  g.restore();
+  if (parts.has('bumper') && bumper) { g.lineWidth = 0.22; for (let i = 0; i < 8; i++) { g.strokeStyle = i % 2 ? '#ffffff' : '#ff5a4a'; g.beginPath(); g.arc(0, 0.02, 1.08, i * Math.PI / 4, (i + 1) * Math.PI / 4); g.stroke(); } }
 }
 
 const COAT: Record<CatKind, { fur: string; dark: string; mask?: string; eye: string }> = {

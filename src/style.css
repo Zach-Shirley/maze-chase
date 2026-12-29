@@ -59,3 +59,22 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .side .hint { bottom: 20px; }
 @media (max-height: 520px) { .side .pad { right: 12px; bottom: 12px; } .side .boxbtn { min-width: 92px; height: 92px; font-size: 14px; } }
 @media (pointer: coarse) { .boxbtn kbd { display: none; } }
+.picker { width: min(100%, 620px); }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.part { cursor: pointer; border: 2px solid rgba(255, 255, 255, 0.18); border-radius: 20px; padding: 16px 10px; background: rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; transition: transform 0.1s, border-color 0.15s; }
+.part:hover { border-color: var(--hot); transform: translateY(-3px); }
+.part i { font-style: normal; font-size: 40px; line-height: 1.1; }
+.part b { font-size: 17px; }
+.part span { font-size: 14px; line-height: 1.35; color: var(--muted); }
+.slots { display: flex; gap: 8px; justify-content: center; }
+.slots i { font-style: normal; font-size: 20px; width: 40px; height: 40px; border-radius: 12px; border: 2px dashed rgba(255, 255, 255, 0.25); display: grid; place-items: center; }
+.slots i.next { border: 2px solid var(--hot); }
+.parts { position: absolute; left: 12px; bottom: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.parts i { font-style: normal; font-size: 15px; width: 28px; height: 28px; border-radius: 9px; background: rgba(20, 14, 36, 0.72); display: grid; place-items: center; }
+.side .parts { position: static; margin-bottom: 8px; justify-content: center; }
+.side .pad { flex-direction: column; align-items: center; }
+.fitted { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.fitted:empty { display: none; }
+.fitted b { color: #fff; }
+@media (max-width: 460px) { .cards { grid-template-columns: 1fr; } .part { display: grid; grid-template-columns: 52px 1fr; text-align: left; justify-items: start; column-gap: 10px; row-gap: 2px; padding: 12px; } .part i { grid-row: 1 / 3; } }
+@media (max-height: 520px) { .picker { width: min(100%, 620px); } .part { padding: 10px 8px; } .part i { font-size: 32px; } }
