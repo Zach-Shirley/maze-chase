@@ -69,8 +69,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .slots { display: flex; gap: 8px; justify-content: center; }
 .slots i { font-style: normal; font-size: 20px; width: 40px; height: 40px; border-radius: 12px; border: 2px dashed rgba(255, 255, 255, 0.25); display: grid; place-items: center; }
 .slots i.next { border: 2px solid var(--hot); }
-.parts { position: absolute; left: 12px; bottom: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-.parts i { font-style: normal; font-size: 15px; width: 28px; height: 28px; border-radius: 9px; background: rgba(20, 14, 36, 0.72); display: grid; place-items: center; }
+.parts { position: absolute; left: 12px; bottom: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.parts i { font-style: normal; font-size: 22px; width: 40px; height: 40px; border-radius: 9px; background: rgba(20, 14, 36, 0.72); display: grid; place-items: center; }
 .side .parts { position: static; margin-bottom: 8px; justify-content: center; }
 .side .pad { flex-direction: column; align-items: center; }
 .fitted { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
