@@ -57,7 +57,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .side .pad { left: auto; right: 20px; bottom: 40px; }
 .side .boxbtn { min-width: 110px; flex-direction: column; gap: 2px; height: 128px; }
 .side .hint { bottom: 20px; }
-@media (max-height: 520px) { .side .pad { right: 12px; bottom: 12px; } .side .boxbtn { min-width: 92px; height: 92px; font-size: 14px; } }
+@media (max-height: 520px) { .side .hint { top: 12px; bottom: auto; max-width: calc(100vw - 420px); } .side .pad { right: 12px; bottom: 12px; } .side .boxbtn { min-width: 92px; height: 92px; font-size: 14px; } }
 @media (pointer: coarse) { .boxbtn kbd { display: none; } }
 .picker { width: min(100%, 620px); }
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
